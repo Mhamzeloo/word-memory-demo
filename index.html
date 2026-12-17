@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word memory · Seminar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101931;color:#fafaff;font:17px/1.5 system-ui,sans-serif}
+main{width:min(94%,610px);margin:5vh auto}header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 6px 20px;font-size:14px;font-weight:650}svg{vertical-align:middle;margin-right:10px}
+article{background:#1b2846;padding:clamp(18px,5vw,36px);border:1px solid #364666;border-radius:26px}
+small{color:#65e8d1;font-size:12px;letter-spacing:2px;font-weight:bold;text-transform:uppercase}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:15px 0}
+p,li,summary{color:#d1dbef}li{margin:12px 0}ol{padding-left:22px}
+button{background:#69ead3;color:#0b2031;font:inherit;font-weight:bold;border:0;border-radius:14px;cursor:pointer;width:100%;padding:15px 6px;margin-top:12px}
+button+button{background:#c9bdff}button:focus-visible,textarea:focus{outline:3px solid orange}
+textarea{width:100%;font:inherit;color:white;background:#101931;padding:10px;border:1px solid #8493b2;border-radius:10px}
+.word{display:grid;place-items:center;height:32vh;font-size:clamp(42px,11vw,74px);font-weight:650;letter-spacing:-.04em}
+progress{display:block;width:100%;height:8px;accent-color:#69ead3;margin-top:16px}
+section{padding:10px 0;border-bottom:1px solid #435170;font-size:15px}strong{color:#69ead3}details{margin-top:20px}summary{cursor:pointer}footer{font-size:13px;text-align:center;color:#acbad6;margin:18px}a{color:#c9bdff}
+</style>
+<main><header><span><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="2" width="21" height="25" rx="5" fill="#bbaaff"/><rect x="10" y="6" width="21" height="25" rx="5" fill="#69ead3"/><path d="M15 14h11m-11 5h8" stroke="#101931" stroke-width="2"/></svg>Word memory</span><span id="phase">Seminar</span></header>
+<article></article><footer>Answers stay in this tab. Refreshing clears them.</footer></main>
+<script>
+const lists=['table sit legs seat couch desk recliner sofa wood cushion swivel stool sitting rocking bench','bed rest awake tired dream wake snooze blanket doze slumber snore nap peace yawn drowsy'].map(s=>s.split(' '));
+const lure=['chair','sleep'],studied=lists.flat(), probes='desk river dream chair coin blanket wood lemon sleep stool engine snore'.split(' ');
+const box=document.querySelector('article'), answers=[], recall=[];
+let timer,stage='',q=0;
+function show(s,html){clearInterval(timer);stage=s;document.querySelector('#phase').textContent=s;box.innerHTML=html;window.scrollTo(0,0)}
+function clock(ms,done){
+ const end=performance.now()+ms,bar=box.querySelector('progress'),label=box.querySelector('time');
+ function tick(){let left=Math.max(0,end-performance.now());bar.value=left/ms;if(label)label.textContent=Math.ceil(left/1000)+' s';if(!left){clearInterval(timer);done()}}
+ timer=setInterval(tick,40);tick()
+}
+show('Seminar',`<small>5-minute activity</small><h1>Which words will you remember?</h1>
+<ol><li>Read two lists silently, one word at a time. Keep this tab open and take no notes.</li><li>After each list, type as many words from that list as you can, in any order. You have 60 seconds.</li><li>Finally, decide whether each test word appeared in either list. You have 5 seconds per word.</li></ol>
+<p>Wait for your instructor before starting.</p><button onclick="study(0)">Start together →</button>`)
+function study(i,j=-1){
+ if(j===15)return write(i);
+ show('List '+(i+1)+' of 2',`<small>${j<0?'Get ready':'Read silently'}</small><div class="word" aria-live="polite">${j<0?'+':lists[i][j]}</div><progress aria-label="Time remaining"></progress>`);
+ clock(j<0?2500:1500,()=>study(i,j+1))
+}
+function write(i){
+ show('Recall '+(i+1)+' of 2',`<small>Free recall</small><h1><time></time></h1><progress aria-label="Time remaining"></progress><p><label for="entry">Type words from the list you just saw. Separate them with spaces or commas. Your answers submit automatically.</label></p><textarea id="entry" rows="4" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off"></textarea>`);
+ const area=box.querySelector('textarea');area.focus();
+ clock(60000,()=>{recall.push([...new Set(area.value.toLowerCase().match(/[a-z]+/g)||[])]);area.blur();if(!i)study(1);else{
+ show('Recognition','<small>Up next</small><h1>Did you see it?</h1><p>Choose Yes if the word appeared in either study list, even if you didn’t type it. Otherwise choose No.</p><time></time><progress aria-label="Time remaining"></progress>');clock(8000,test)}})
+}
+function test(){
+ if(q===probes.length)return show('Finished','<small>Responses complete</small><h1>Keep your answers private.</h1><p>Wait until everyone has finished and your instructor gives the signal.</p><button onclick="results()">Reveal results →</button>');
+ show('Word '+(q+1)+' of 12',`<small>Seen in either list?</small><div class="word">${probes[q]}</div><time></time><progress aria-label="Time remaining"></progress><nav><button onclick="answer(true)">Yes</button><button onclick="answer(false)">No</button></nav>`);
+ clock(5000,()=>answer(null))
+}
+function answer(v){answers.push(v);q++;test()}
+function results(){
+ const yes=w=>answers[probes.indexOf(w)]===true;
+ const row=(s,v)=>'<section>'+s+'<b>'+v+'</b></section>';
+ const score=arr=>arr.filter(yes).length+' / '+arr.length;
+ show('Discussion',`<small>False memory · DRM</small><h1>Two words were missing.</h1>
+ <p>Neither <strong>chair</strong> nor <strong>sleep</strong> appeared during study. Each is a <em>critical lure</em>, a word closely connected to its list.</p>
+ ${lure.map((w,i)=>row(w,'Typed '+(recall.some(r=>r.includes(w))?'✓':'–')+' · Seen? '+(yes(w)?'Yes':answers[probes.indexOf(w)]===false?'No':'Skipped'))).join('')}
+ <h3>Words you marked “Yes”</h3>
+ ${row('Studied words',score(probes.filter(w=>studied.includes(w))))}
+ ${row('Critical lures',score(lure))}
+ ${row('Unrelated new words',score(probes.filter(w=>!studied.includes(w)&&!lure.includes(w))))}
+ ${row('Skipped trials',answers.filter(a=>a===null).length)}
+ <p>Related words can bring a shared idea to mind. Later, that idea may feel familiar enough to mistake for something you read. A “Yes” to a lure counts as false recognition, even if you were guessing.</p>
+ <p>Did you type a missing word before you saw it in the test? Typing it could itself make it feel familiar later.</p>
+ <details><summary>Compare your recall with both lists</summary>${lists.map((a,i)=>'<h3>List '+(i+1)+' · '+a.filter(w=>recall[i].includes(w)).length+'/15 exact matches</h3><p>'+a.join(', ')+'</p><p>You typed · '+(recall[i].join(', ')||'—')+'</p>').join('')}</details>
+ <p>Discuss why a related new word might attract more “Yes” answers than an unrelated one. Either outcome is possible with just two lists.</p>
+ <p style="font-size:14px">Short visual adaptation of <a href="https://doi.org/10.1037/0278-7393.21.4.803">Roediger &amp; McDermott (1995)</a>, Experiment 2 appendix, p. 814. Recognition items and timing adapted for class.</p>`)
+}
+</script></html>
